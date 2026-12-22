@@ -519,7 +519,9 @@ function formVals(k,keepDates){
  const F=FORMS[k],T=TB[k],o=editing||{},v={},kr={...o};
  v[T.title]=cell($('titulo').value.trim());kr[F.t]=$('titulo').value.trim();
  const keep=keepDates&&editing;
- for(const [c,,ty] of F.f){const raw=$('f_'+c).value,i=T.cols.indexOf(c);
+ for(const [c,,ty] of F.f){let raw=$('f_'+c).value;const i=T.cols.indexOf(c);
+  // Puladas: the sheet formula only understands dd-mm-yy, comma-separated
+  if(c==='pul')raw=raw.split(/[,;\s]+/).filter(Boolean).map(x=>{const m=x.match(/^(\d{1,2})[-\/.](\d{1,2})(?:[-\/.](\d{2,4}))?$/);if(!m)return x;const y=m[3]?m[3].slice(-2):String(new Date().getFullYear()).slice(2);return m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')+'-'+y}).join(', ');
   if(ty==='date'){const d=fromIso(raw);kr[c]=d?`${String(d.d).padStart(2,'0')}-${String(d.m).padStart(2,'0')}-${String(d.y).slice(2)}`:'';if(keep&&raw===iso(parseD(o[c])))continue;v[i]=cell(d?serial(d):'')}
   else if(ty==='time'){kr[c]=raw;if(keep&&raw===(o[c]||'').slice(0,5))continue;v[i]=cell(tfrac(raw)??'')}
   else if(c==='pausa'){kr[c]=raw;if(keep&&raw===fval(c,o))continue;v[i]=cell(raw==='Sim')}
