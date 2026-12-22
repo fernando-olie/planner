@@ -210,26 +210,10 @@ async function load(){
  render();
 }
 
-// ---- backup: one "BACKUP Planner" copy every 24h, before any write ----
-let backupOk=false;
-async function ensureBackup(){
- if(backupOk)return;
- const res=await call(DR,'search_files',{query:"title contains 'BACKUP Planner' and trashed = false",excludeContentSnippets:true});
- const fs=(res?.files||[]).filter(f=>/^BACKUP Planner/.test(f.title||''));
- const newest=fs.map(f=>Date.parse(f.createdTime)).sort((a,b)=>b-a)[0];
- if(newest&&Date.now()-newest<864e5){backupOk=true;return}
- const p=n=>String(n).padStart(2,'0'),d=new Date();
- const title=`BACKUP Planner - ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}h${p(d.getMinutes())}`;
- const c=await call(DR,'copy_file',{fileId:SID,title});
- if(!(c?.id||c?.file?.id))throw new Error('backup não foi criado; nada foi gravado');
- for(const f of fs){if(f.capabilities?.canTrash)try{await call(DR,'trash_file',{fileId:f.id})}catch{}}
- backupOk=true;
-}
-
 // ---- writing helpers ----
 const cell=v=>v===''||v==null?{}:{userEnteredValue:typeof v==='number'?{numberValue:v}:typeof v==='boolean'?{boolValue:v}:{stringValue:String(v)}};
 const G=(k,r0,r1,c0,c1)=>({sheetId:TB[k].gid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
-const batch=async req=>{await ensureBackup();return call(SH,'update_spreadsheet',{spreadsheetId:SID,requests:req})};
+const batch=async req=>{return call(SH,'update_spreadsheet',{spreadsheetId:SID,requests:req})};
 function writes(k,r,vals){const fc=TB[k].fc||[0],cs=Object.keys(vals).map(Number).filter(c=>!fc.includes(c)).sort((a,b)=>a-b),out=[];let run=[];
  const flush=()=>{if(run.length)out.push({updateCells:{range:G(k,r,r+1,run[0],run[0]+run.length),rows:[{values:run.map(c=>vals[c])}],fields:'userEnteredValue'}});run=[]};
  for(const c of cs){if(run.length&&c!==run[0]+run.length)flush();run.push(c)}flush();return out}
@@ -297,7 +281,7 @@ function srcItem(k,x,old){
  if(k==='av'){const c=col(x.cat);lead=pill(x.data,c);m=[x.local,x.obs].filter(Boolean).join(' · ');st=x.status||'';done=st==='Concluída';rest=[WD(x.data),x.hi?x.hi+(x.hf?'–'+x.hf:''):'',x.cat,x.hp||x.hr?`${x.hr||'0:00'} de ${x.hp||'?'} h`:'',x.prep?'preparo desde '+dm(x.prep):'']}
  if(k==='er'){const c=col(x.cat);lead=badge(short(x.rec),c);m=x.local;stc=c[1];rest=[x.rec==='Anual'?dm(x.di):x.dias,x.hi?x.hi+(x.hf?'–'+x.hf:''):'',x.cat]}
  if(st)stc=STC[st]||stc;
- const a=['tu','tr','mt','co'].includes(k)?action(k,x,done?'Concluída':''):null;
+ const a=['tu','mt','co'].includes(k)?action(k,x,done?'Concluída':''):null;
  const btn=a?`<button class="act ${a[1]}" data-a="${id}">${a[0]}</button>`:'';
  const r2=rest.filter(Boolean).map(esc).join(' · ');
  const line=st?`${esc(st)}${r2?`<i> · ${r2}</i>`:''}`:r2;

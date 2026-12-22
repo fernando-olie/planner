@@ -1,7 +1,7 @@
 // Standalone replacement for the Claude connector: signs in with Google (GIS token flow)
 // and talks straight to the Sheets/Drive REST APIs, answering the same tool calls the app makes.
 (()=>{
-const SCOPES='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive';
+const SCOPES='https://www.googleapis.com/auth/spreadsheets';
 const KEY='planner-token';
 let tok=null,client=null,waiters=[];
 try{const t=JSON.parse(localStorage.getItem(KEY)||'null');if(t&&t.exp>Date.now()+60e3)tok=t}catch{}
